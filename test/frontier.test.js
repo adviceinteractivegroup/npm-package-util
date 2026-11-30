@@ -253,6 +253,62 @@ describe('frontier', () => {
         done();
       });
   });
+  it('should match the named listing when a nameless placeholder row is returned too', function frontierIt(done) {
+    // shape seen live on 2026-11-30: judysbook returns an empty row before the real one
+    let resultsArray = [{
+        query: 'https://www.advicelocal.com/',
+        name: undefined,
+        address: '',
+        phone: undefined,
+        url: undefined
+      },
+      {
+        query: 'https://www.advicelocal.com/',
+        name: 'Flowers Unlimited, Inc.',
+        url: 'https://www.advicelocal.com/contact-us/',
+        address: '5532 66th Street North, Saint Petersburg, FL, 33709',
+        phone: '(727) 384-5900'
+      }
+    ];
+    let data = {
+      client,
+      resultsArray
+    };
+    frontier(data)
+      .then(result => {
+        should.exist(result);
+        assert.isObject(result);
+        assert.propertyVal(result, 'results', true);
+        assert.propertyVal(result.result[0], 'name', 'Flowers Unlimited, Inc.');
+        assert.propertyVal(result.result[0], 'phone', '(727) 384-5900');
+        done();
+      }).catch((err) => {
+        should.not.exist(err);
+        done();
+      });
+  });
+  it('should report "not found" when every returned row is nameless', function frontierIt(done) {
+    let resultsArray = [{
+      query: 'https://www.advicelocal.com/',
+      name: undefined,
+      address: '',
+      phone: undefined
+    }];
+    let data = {
+      client,
+      resultsArray
+    };
+    frontier(data)
+      .then(result => {
+        should.exist(result);
+        assert.propertyVal(result, 'results', false);
+        assert.property(result, 'error');
+        done();
+      }).catch((err) => {
+        should.not.exist(err);
+        done();
+      });
+  });
 });
 
 describe('calculateBusinessScores', () => {
@@ -325,6 +381,54 @@ describe('calculateBusinessScores', () => {
     };
     let result = calculateBusinessScores(client, parsedClientAddr, directory);
     expect(result).to.equal(null);
+  });
+  it('should return null for an entry with no name (empty placeholder row)', () => {
+    let parsedClientAddr = {
+      street_address1: '5532 66th st N',
+      city: 'Saint Petersburg',
+      state: 'FL',
+      postal_code: '33709',
+      country: null
+    };
+    let directory = {
+      name: undefined,
+      address: '',
+      phone: undefined,
+      parseAddress: {
+        street_address1: null,
+        city: null,
+        state: null,
+        postal_code: null,
+        country: null
+      }
+    };
+    let result = calculateBusinessScores(client, parsedClientAddr, directory);
+    expect(result).to.equal(null);
+  });
+  it('should score a name with a malformed percent sequence', () => {
+    let parsedClientAddr = {
+      street_address1: '5532 66th st N',
+      city: 'Saint Petersburg',
+      state: 'FL',
+      postal_code: '33709',
+      country: null
+    };
+    let directory = {
+      name: 'Flowers Unlimited, Inc. 100%25',
+      address: '5532 66th Street North, Saint Petersburg, FL, 33709',
+      phone: '(727) 384-5900',
+      parseAddress: {
+        street_address1: '5532 66th st N',
+        city: 'Saint Petersburg',
+        state: 'FL',
+        postal_code: '33709',
+        country: null
+      }
+    };
+    let result = calculateBusinessScores(client, parsedClientAddr, directory);
+    should.exist(result);
+    assert.isNumber(result.nameSorensenScore);
+    assert.isNumber(result.nameLevenshteinScore);
   });
 });
 
