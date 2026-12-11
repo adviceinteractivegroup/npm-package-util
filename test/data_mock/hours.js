@@ -449,6 +449,79 @@ const multipleHoursOverlapedWednesday = {
   ]
 }
 
+/**
+ * Success: closes at midnight on Friday/Saturday, stored as closeTime "00:00"
+ * (real shape of aclients 5542127 — Benihana, partner 33379)
+ */
+const midnightCloseHours = {
+  periods: [{
+      openDay: 'SUNDAY',
+      openTime: '11:00',
+      closeDay: 'SUNDAY',
+      closeTime: '23:00'
+    },
+    {
+      openDay: 'MONDAY',
+      openTime: '11:00',
+      closeDay: 'MONDAY',
+      closeTime: '23:00'
+    },
+    {
+      openDay: 'TUESDAY',
+      openTime: '11:00',
+      closeDay: 'TUESDAY',
+      closeTime: '23:00'
+    },
+    {
+      openDay: 'WEDNESDAY',
+      openTime: '11:00',
+      closeDay: 'WEDNESDAY',
+      closeTime: '23:00'
+    },
+    {
+      openDay: 'THURSDAY',
+      openTime: '11:00',
+      closeDay: 'THURSDAY',
+      closeTime: '23:00'
+    },
+    {
+      openDay: 'FRIDAY',
+      openTime: '11:00',
+      closeDay: 'FRIDAY',
+      closeTime: '00:00'
+    },
+    {
+      openDay: 'SATURDAY',
+      openTime: '11:00',
+      closeDay: 'SATURDAY',
+      closeTime: '00:00'
+    }
+  ]
+}
+
+/** Success: two ranges a day, the evening one closing at midnight */
+const multipleHoursMidnightClose = {
+  periods: [{
+      openDay: 'MONDAY',
+      openTime: '08:00',
+      closeDay: 'MONDAY',
+      closeTime: '12:00'
+    },
+    {
+      openDay: 'MONDAY',
+      openTime: '17:00',
+      closeDay: 'MONDAY',
+      closeTime: '00:00'
+    },
+    {
+      openDay: 'TUESDAY',
+      openTime: '17:00',
+      closeDay: 'TUESDAY',
+      closeTime: '00:00'
+    }
+  ]
+}
+
 /** Error: WEDNESDAYy label is wrong */
 const invalidOpenDayLabelHours = {
   periods: [{
@@ -651,5 +724,7 @@ module.exports = {
   invalidCloseDayLabelHours,
   invalidFormat,
   reponseMultipleNotSplited,
-  emptyHours
+  emptyHours,
+  midnightCloseHours,
+  multipleHoursMidnightClose
 }

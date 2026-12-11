@@ -17,7 +17,9 @@ const {
     invalidCloseDayLabelHours,
     invalidFormat,
     reponseMultipleNotSplited,
-    emptyHours
+    emptyHours,
+    midnightCloseHours,
+    multipleHoursMidnightClose
 } = require('../test/data_mock/hours');
 
 describe('hours', () => {
@@ -112,6 +114,49 @@ describe('hours', () => {
         });
         it('empty hours array, should return empty string', () => {
             expect(getHours(emptyHours, 'yelp')).to.be.eq('');
+        });
+    });
+    describe('hours closing at midnight (closeTime "00:00")', () => {
+        it('pass-through directory, "11:00" until "00:00" is accepted and returned as is', () => {
+            expect(getHours(midnightCloseHours, 'hotfrog')).to.be.eql(midnightCloseHours);
+        });
+        it('merged directory, "11:00" until "00:00" is accepted and keeps the midnight close', () => {
+            const result = getHours(midnightCloseHours, 'cylex');
+            const friday = result.periods.filter((item) => item.openDay === 'FRIDAY')[0];
+
+            expect(friday.openTime).to.be.eq('11:00');
+            expect(friday.closeTime).to.be.eq('00:00');
+            expect(result.periods.length).to.be.eq(7);
+        });
+        it('multi-range day, a range closing at midnight is valid', () => {
+            expect(getHours(multipleHoursMidnightClose, 'google')).to.be.eql(multipleHoursMidnightClose);
+        });
+        it('multi-range day, midnight close is the latest close when merged', () => {
+            const monday = getHours(multipleHoursMidnightClose, 'cylex').periods[0];
+
+            expect(monday.openDay).to.be.eq('MONDAY');
+            expect(monday.openTime).to.be.eq('08:00');
+            expect(monday.closeTime).to.be.eq('00:00');
+        });
+        it('an inverted range is still rejected', () => {
+            expect(() => getHours(basicHoursCloseDayLower, 'hotfrog')).to.throw('THURSDAY: The openTime 19:00 must not be higher than closeTime 08:00');
+        });
+        it('an inverted range is still rejected next to a midnight close', () => {
+            const inverted = {
+                periods: [{
+                    openDay: 'MONDAY',
+                    openTime: '19:00',
+                    closeDay: 'MONDAY',
+                    closeTime: '08:00'
+                }, {
+                    openDay: 'TUESDAY',
+                    openTime: '11:00',
+                    closeDay: 'TUESDAY',
+                    closeTime: '00:00'
+                }]
+            };
+
+            expect(() => getHours(inverted, 'hotfrog')).to.throw('MONDAY: The openTime 19:00 must not be higher than closeTime 08:00');
         });
     });
 });
